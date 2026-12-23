@@ -1,0 +1,26 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: python -m claimsdesk.data.make_synthetic_claims
+        env:
+          PYTHONPATH: src
+      - run: python -m claimsdesk.data.build_tables
+        env:
+          PYTHONPATH: src
+      - run: python -m claimsdesk.eval.make_eval_set
+        env:
+          PYTHONPATH: src
+      - run: python -m claimsdesk.eval.run_eval --backend stub
+        env:
+          PYTHONPATH: src
+      - run: pytest -q
+        env:
+          PYTHONPATH: src

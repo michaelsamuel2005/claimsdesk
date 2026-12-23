@@ -1,0 +1,46 @@
+# Databricks bundle for claimsdesk. Keep this file at the project root: every
+# path the job uses must sit under the folder that contains it.
+#
+#   databricks bundle deploy -t dev --profile <profile>
+#   databricks bundle run claimsdesk_build_tables -t dev --profile <profile>
+#
+# The job runs jobs/build_claims_tables.py on serverless compute. It reads the
+# FEMA parquet from a Unity Catalog volume and writes Delta tables and three
+# SQL functions into <catalog>.<schema> (workspace.claimsdesk below).
+
+bundle:
+  name: claimsdesk
+
+sync:
+  exclude:
+    - data/**
+    - results/**
+    - .venv/**
+
+targets:
+  dev:
+    mode: development
+    default: true
+
+resources:
+  jobs:
+    claimsdesk_build_tables:
+      name: claimsdesk-build-tables
+      tasks:
+        - task_key: build_bronze_silver_gold
+          environment_key: claimsdesk_env
+          spark_python_task:
+            python_file: jobs/build_claims_tables.py
+            parameters:
+              - "--raw-parquet"
+              - "/Volumes/workspace/default/claimsdesk_raw/nfip_claims_v3.parquet"
+              - "--catalog"
+              - "workspace"
+              - "--schema"
+              - "claimsdesk"
+              - "--src-path"
+              - "${workspace.file_path}/src"
+      environments:
+        - environment_key: claimsdesk_env
+          spec:
+            environment_version: "2"
